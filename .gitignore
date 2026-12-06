@@ -1,0 +1,8 @@
+.env
+*.env
+config/secrets.php
+/vendor/
+/node_modules/
+__pycache__/
+*.log
+.DS_Store
