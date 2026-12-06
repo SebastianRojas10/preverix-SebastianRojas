@@ -1,6 +1,7 @@
 .env
 *.env
 config/secrets.php
+app/config.php
 /vendor/
 /node_modules/
 __pycache__/

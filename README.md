@@ -10,6 +10,15 @@ Cada dato guarda su fuente, su estado de evidencia y su vigencia; nada se invent
 Una IA extrae afirmaciones de textos fuente, un auditor muestra los vacíos de la investigación
 y un agente propone el plan para conseguir la primera solicitud de cotización (R01).
 
+## Instalación
+
+1. Copia el proyecto en `C:\xampp\htdocs\preverix-SebastianRojas\`.
+2. Abre el panel de control de XAMPP e inicia **Apache** y **MySQL**.
+3. Abre phpMyAdmin en `http://localhost/phpmyadmin/` y selecciona la pestaña **Importar**.
+4. Importa `database/schema.sql` y, después, `database/seed.sql`.
+5. Copia `app/config.example.php` como `app/config.php`. Ajusta la configuración si tu instancia de MySQL usa otros valores.
+6. Abre `http://localhost/preverix-SebastianRojas/app/`.
+
 ## Documentos
 
 | Documento | Enlace |

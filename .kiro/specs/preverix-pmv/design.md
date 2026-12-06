@@ -130,184 +130,184 @@ graph TB
 
 ### Diagrama Entidad-Relación
 
+> Enmendado el Día 3 (ver `docs/bitacora-dia3.md`, bloque D). Es el modelo que implementa `database/schema.sql`.
+
 ```mermaid
 erDiagram
-    expediente ||--o{ afirmacion : contiene
-    expediente ||--o{ contador_llamadas : registra
-    expediente ||--o{ plan_r01 : tiene
-    
     organizacion ||--o{ sede : tiene
-    organizacion ||--o{ vinculo : emplea
-    
-    sede ||--o{ cargo : ubica
-    
-    cargo ||--o{ vinculo : puede_tener
-    
+    organizacion ||--o{ cargo : documenta
+    organizacion ||--o{ vinculo : en
+    organizacion |o--o| expediente : "cliente de"
+    sede |o--o{ cargo : ubica
     persona ||--o{ vinculo : tiene
-    
+    cargo |o--o{ vinculo : "ocupado en"
     fuente ||--o{ afirmacion : respalda
     fuente ||--o{ cargo : documenta
     fuente ||--o{ vinculo : documenta
-    
-    afirmacion ||--o| afirmacion : versiona_desde
-    
-    celda_matriz }o--o{ afirmacion : valida
-    
-    plan_r01 ||--o{ accion : contiene
-    accion }o--|| afirmacion : referencia
-    
+    fuente ||--o{ sede : documenta
+    afirmacion |o--o| afirmacion : "version previa"
+    expediente ||--o{ afirmacion : contiene
+    expediente ||--o{ celda_matriz : planifica
+    expediente ||--o{ accion : contiene
+    expediente ||--o{ plan_r01 : tiene
+    expediente ||--o{ contador_llamadas : registra
+    plan_r01 |o--o{ accion : agrupa
+    cargo |o--o{ accion : "a quien acudir"
+    afirmacion |o--o{ accion : respalda
+
+    organizacion {
+        int id PK
+        varchar razon_social
+        varchar nombre_comercial
+        varchar alias_es
+        varchar alias_en
+        varchar dominio_oficial
+        varchar pais
+    }
     expediente {
         int id PK
-        string cliente_objetivo
+        tinyint unico UK "solo un expediente"
+        int organizacion_id FK
+        varchar cliente_objetivo
+        varchar pais
         text descripcion_oferta
+        text objetivo
         enum ruta_activa
         text hito_exito
         enum profundidad
         text justificacion_profundidad
         enum modo
         text justificacion_modo
-        string formato_reporte
+        varchar formato_reporte
         text justificacion_reporte
-        datetime creado_en
     }
-    
-    organizacion {
+    fuente {
         int id PK
-        string nombre
-        text descripcion
-        string pais
+        varchar codigo UK "DEMO- si es simulada"
+        varchar url
+        varchar autor
+        varchar seccion
+        varchar dominio
+        tinyint es_oficial_cliente
+        tinyint es_simulada
+        date fecha_consulta "NOT NULL INV-4"
+        date fecha_dato "NULL INV-4"
     }
-    
     sede {
         int id PK
         int organizacion_id FK
-        string nombre
-        string ciudad
-        string region
+        varchar nombre
         enum tipo
+        int fuente_id FK
     }
-    
     cargo {
         int id PK
-        int sede_id FK
-        string titulo_original
-        string idioma
-        string traduccion
+        varchar codigo UK "DEMO- si es simulado"
+        int organizacion_id FK
+        int sede_id FK "NULL"
+        varchar titulo_original "INV-2"
+        enum idioma "INV-2"
+        varchar traduccion "NULL INV-2"
         enum familia
         enum nivel
+        tinyint es_simulado
         int fuente_id FK
-        datetime creado_en
     }
-    
     persona {
         int id PK
-        string codigo
-        string nombre_completo
-        boolean es_simulada
-        datetime creado_en
+        varchar codigo UK "DEMO- INV-8"
+        varchar nombre_completo
+        tinyint es_simulada
     }
-    
     vinculo {
         int id PK
         int persona_id FK
         int organizacion_id FK
-        int cargo_id FK
-        date fecha_inicio
-        date fecha_fin
+        int cargo_id FK "NULL INV-3"
+        date fecha_inicio "NULL"
+        date fecha_fin "NULL"
         int fuente_id FK
-        datetime creado_en
     }
-    
-    fuente {
-        int id PK
-        string url
-        text descripcion
-        date fecha_consulta
-        date fecha_dato
-        string dominio
-        boolean es_oficial_cliente
-        datetime creado_en
-    }
-    
     afirmacion {
         int id PK
         int expediente_id FK
-        int fuente_id FK
+        int fuente_id FK "NOT NULL INV-1"
         enum tipo_entidad
         int entidad_id
+        varchar atributo
+        text valor
         text texto_literal
-        enum estado_evidencia
-        enum vigencia
-        int version
-        boolean es_historico
-        int afirmacion_previa_id FK
-        string creado_por
+        enum estado_evidencia "7 valores INV-5"
+        enum vigencia "3 valores INV-5"
+        int version "INV-6"
+        tinyint es_historico "INV-6"
+        int afirmacion_previa_id FK "INV-6"
+        varchar creado_por
         datetime creado_en
     }
-    
+    celda_matriz {
+        int id PK
+        int expediente_id FK
+        enum familia
+        enum nivel
+        tinyint aplica
+        enum prioridad
+        tinyint es_critica
+        enum estado_investigacion
+        varchar consulta_es
+        varchar consulta_en
+    }
+    accion {
+        int id PK
+        int expediente_id FK
+        int plan_id FK "NULL"
+        int orden
+        enum hito
+        varchar paso
+        varchar responsable
+        date fecha
+        varchar canal
+        int cargo_id FK "NULL"
+        int afirmacion_id FK "NULL"
+        enum estado
+        tinyint rfq_recibida
+        int fuente_rfq_id FK
+    }
+    plan_r01 {
+        int id PK
+        int expediente_id FK
+        tinyint es_parcial
+        varchar causa_parcial
+    }
     log_rechazo {
         int id PK
         enum tipo_rechazo
         text motivo
         text contexto
-        datetime creado_en
     }
-    
-    celda_matriz {
-        int id PK
-        enum familia
-        enum nivel
-        boolean tiene_afirmacion_vigente
-        int cuenta_sugeridas
-        datetime ultima_actualizacion
-    }
-    
     contador_llamadas {
         int id PK
         int expediente_id FK
         date fecha
-        int llamadas_extractor
-        int llamadas_estratega
         int total_dia
-    }
-    
-    plan_r01 {
-        int id PK
-        int expediente_id FK
-        boolean es_parcial
-        string causa_parcial
-        datetime generado_en
-    }
-    
-    accion {
-        int id PK
-        int plan_id FK
-        int orden
-        string cargo
-        string canal
-        enum pertinencia
-        string confianza
-        int afirmacion_id FK
-        boolean rfq_recibida
-        int fuente_rfq_id FK
-        string marcado_por
-        datetime marcado_en
     }
 ```
 
 ### Restricciones de Integridad
 
-| Tabla | Restricción | Propósito |
+Todas se aplican en la base (`database/schema.sql`); la aplicación las valida además.
+
+| Tabla | Restricción | Invariante |
 |-------|------------|-----------|
-| expediente | Máximo 1 fila | Un solo expediente por sistema |
-| fuente | fecha_consulta NOT NULL | INV-4: Obligatoriedad de fecha |
-| afirmacion | fuente_id NOT NULL | INV-1: Toda afirmación tiene fuente |
-| afirmacion | CHECK(estado_evidencia IN 7_valores) | INV-5: Estados válidos |
-| afirmacion | CHECK(vigencia IN 3_valores) | INV-5: Vigencias válidas |
-| persona | CHECK(es_simulada=0 OR codigo LIKE 'DEMO-%') | INV-8: Código DEMO- obligatorio |
-| persona | Sin campos correo, email, telefono, celular | INV-8: No PII |
-| cargo | titulo_original sin modificar | INV-2: Preservar literal |
-| vinculo | cargo_id NULL permitido | INV-3: Vínculo sin cargo |
+| afirmacion | `fuente_id NOT NULL` + clave foránea a `fuente` + disparador `trg_afirmacion_fuente_obligatoria` | INV-1 |
+| cargo | `titulo_original`, `idioma` y `traduccion` (NULL) separados + disparador `trg_cargo_titulo_literal` que impide cambiar el título | INV-2 |
+| vinculo / persona | `vinculo.cargo_id` admite NULL; `persona` no tiene columna de cargo | INV-3 |
+| fuente | `fecha_consulta NOT NULL` + CHECK `chk_fuente_fecha_consulta_valida` (`fecha_consulta >= '2000-01-01'`), que rechaza la fecha `0000-00-00` que MariaDB pone en modo no estricto; `fecha_dato` NULL | INV-4 |
+| afirmacion | `estado_evidencia` ENUM de 7 valores y `vigencia` ENUM de 3, ambos con CHECK (en modo no estricto un ENUM inválido se guardaría vacío) | INV-5 |
+| afirmacion | `version`, `es_historico`, `afirmacion_previa_id` (UNIQUE) + CHECK de cadena + CHECK `es_historico = 0 OR vigencia = 'historico'` + disparadores `trg_afirmacion_validar_version`, `trg_afirmacion_no_sobrescribe` y `trg_afirmacion_no_borra`. Al corregir, primero se inserta la versión nueva y después se marca la anterior como histórica | INV-6 |
+| persona, cargo, fuente | CHECK `(es_simulada = 0 OR codigo LIKE 'DEMO-%')`; `persona.es_simulada` con DEFAULT 1; ninguna columna de correo ni teléfono | INV-8 |
+| expediente | columna `unico` con UNIQUE y CHECK = 1 | R-09 |
+| accion | CHECK `rfq_recibida = 0 OR fuente_rfq_id IS NOT NULL` | R-20 |
 
 ### Enumeraciones
 
@@ -319,11 +319,11 @@ ENUM('confirmado_cliente', 'declarado_profesional', 'corroborado_independiente',
 -- Vigencia (3 valores)
 ENUM('vigente', 'vigencia_pendiente', 'historico')
 
--- Familia de cargo (3 valores)
-ENUM('operaciones', 'administracion', 'comercial')
+-- Familia de cargo (3 valores, las de la matriz del D0)
+ENUM('compras_bienes', 'materiales_almacenes', 'usuario_tecnico')
 
--- Nivel jerárquico (3 valores)
-ENUM('estrategico', 'tactico', 'operativo')
+-- Nivel jerárquico (3 valores, los de la matriz del D0)
+ENUM('gerencia', 'jefatura', 'profesional')
 
 -- Tipo de sede (2 valores)
 ENUM('corporativo', 'operaciones')
@@ -342,7 +342,11 @@ ENUM('alta', 'media', 'baja')
 
 -- Tipo de rechazo
 ENUM('fuente_obligatoria', 'texto_no_encontrado', 'esquema_invalido', 
-     'inyeccion_detectada', 'estado_no_permitido_extractor', 'sin_respaldo_en_base')
+     'inyeccion_detectada', 'estado_no_permitido_extractor', 'sin_respaldo_en_base',
+     'descartada_por_usuario')
+
+-- Estado de una acción del plan R01
+ENUM('pendiente', 'en_gestion', 'completado', 'bloqueado', 'no_requerido')
 ```
 
 ## Components and Interfaces
@@ -414,7 +418,7 @@ ENUM('fuente_obligatoria', 'texto_no_encontrado', 'esquema_invalido',
 **Pantalla asociada:** `directorio.php`
 
 **Interfaz:**
-- Filtros: familia (3 opciones), nivel (3 opciones), sede (lista dinámica)
+- Filtros: familia, nivel, estado de evidencia, vigencia y "solo cargos sin titular y personas sin cargo"
 - Tabla con columnas: Título, Familia, Nivel, Sede, Estado de Evidencia, Vigencia
 - Estilo visual: clase CSS `.estado-sugerido` con borde punteado para "sugerido_preverix"
 
@@ -432,7 +436,7 @@ ENUM('fuente_obligatoria', 'texto_no_encontrado', 'esquema_invalido',
 **R-13 - Filtros:**
 - Aplicar AND de condiciones seleccionadas
 - Si resultado vacío → "Sin registros todavía para este filtro" (nunca "No existe")
-- Actualizar tabla sin recargar página (JavaScript)
+- Filtros enviados por GET y resueltos en el servidor con consultas preparadas
 
 ### 4. Extractor con IA
 
@@ -491,8 +495,8 @@ ENUM('fuente_obligatoria', 'texto_no_encontrado', 'esquema_invalido',
       "estado_evidencia_sugerido": "confirmado_cliente",
       "datos": {
         "titulo_original": "Gerente General de Operaciones",
-        "familia": "operaciones",
-        "nivel": "estrategico",
+        "familia": "usuario_tecnico",
+        "nivel": "gerencia",
         "sede": "Apurímac"
       }
     },
@@ -520,7 +524,7 @@ ENUM('fuente_obligatoria', 'texto_no_encontrado', 'esquema_invalido',
 **Pantalla asociada:** `auditor.php`
 
 **R-17 - Lista de vacíos:**
-- Recorrer 9 combinaciones: (operaciones|administracion|comercial) × (estrategico|tactico|operativo)
+- Recorrer 9 combinaciones: (compras_bienes|materiales_almacenes|usuario_tecnico) × (gerencia|jefatura|profesional)
 - Para cada celda, buscar afirmaciones con vigencia='vigente'
 - Si cuenta = 0 → vacío con motivo 'sin_afirmaciones'
 - Si todas tienen estado='sugerido_preverix' → vacío con motivo 'solo_inferencias_sin_fuentes'
@@ -550,22 +554,22 @@ ENUM('fuente_obligatoria', 'texto_no_encontrado', 'esquema_invalido',
   "advertencia": "Este resultado se basa en las fuentes consultadas hasta la fecha. Pueden existir más cargos o canales no descubiertos.",
   "vacios": [
     {
-      "familia": "administracion",
-      "nivel": "tactico",
+      "familia": "materiales_almacenes",
+      "nivel": "jefatura",
       "motivo": "sin_afirmaciones",
-      "tarea_correctiva": "Buscar cargos de administracion nivel tactico en fuentes oficiales"
+      "tarea_correctiva": "Buscar cargos de materiales y almacenes, nivel jefatura, en fuentes oficiales"
     },
     {
-      "familia": "comercial",
-      "nivel": "estrategico",
+      "familia": "compras_bienes",
+      "nivel": "gerencia",
       "motivo": "solo_inferencias_sin_fuentes",
-      "tarea_correctiva": "Confirmar cargos sugeridos de comercial estrategico con fuentes documentales"
+      "tarea_correctiva": "Confirmar cargos sugeridos de compras de bienes, nivel gerencia, con fuentes documentales"
     },
     {
-      "familia": "operaciones",
-      "nivel": "operativo",
+      "familia": "usuario_tecnico",
+      "nivel": "profesional",
       "motivo": "sin_afirmaciones",
-      "tarea_correctiva": "Buscar cargos de operaciones nivel operativo"
+      "tarea_correctiva": "Buscar cargos de usuario técnico, nivel profesional"
     }
   ],
   "total_celdas": 9,
@@ -691,16 +695,17 @@ ENUM('fuente_obligatoria', 'texto_no_encontrado', 'esquema_invalido',
 
 ## Pantallas del Sistema
 
+> Enmendado el Día 3: las cuatro pantallas núcleo (P1 a P4) son las que exige el Documento 3.
+
 | Pantalla | Archivo | Propósito | Requisito |
 |----------|---------|-----------|-----------|
-| Ficha de expediente | `app/public/ficha.php` | Crear el único expediente con datos del caso y tres decisiones justificadas | R-09, R-10 |
-| Directorio y mapa | `app/public/directorio.php` | Visualizar cargos con filtros por familia, nivel y sede; mostrar estados y vigencia | R-04, R-05, R-13 |
-| Nueva fuente | `app/public/fuente_nueva.php` | Registrar fuente con URL, fechas (consulta obligatoria, dato opcional) y marcar si es oficial | R-06 |
-| Extractor | `app/public/extractor.php` | Pegar texto fuente, extraer afirmaciones con IA, revisar y aprobar antes de guardar | R-02, R-14, R-15, R-16 |
-| Auditor | `app/public/auditor.php` | Revisar matriz 3×3, listar vacíos y celdas con solo inferencias, mostrar advertencia de limitaciones | R-17, R-18 |
-| Agente estratega | `app/public/estratega.php` | Generar plan R01 con pasos, pertinencia y confianza; respetar presupuesto de llamadas IA | R-03, R-19, R-20 |
-| Historial de afirmación | `app/public/historial.php` | Mostrar todas las versiones de una afirmación con fecha, creado_por y cambios | R-08 |
-| Nueva persona | `app/public/persona_nueva.php` | Registrar persona con código DEMO- si no hay fuente oficial; sin campos de contacto | R-07 |
+| P1. Ficha de expediente | `app/ficha.php` | Crear y editar el único expediente: cliente, país, oferta, objetivo, ruta, hito y tres decisiones justificadas | R-09, R-10 |
+| P2. Directorio | `app/directorio.php` | Cargos y personas con filtros por familia, nivel, estado y vigencia; etiqueta «Simulado»; sugerido con estilo distinto | R-04, R-05, R-13 |
+| P3. Detalle con evidencia | `app/detalle.php` | Afirmaciones de un cargo o persona con fuente, fecha del dato, fecha de consulta, título original y traducción, e historial de versiones | R-06, R-08, R-11, R-12 |
+| P4. Registrar o corregir afirmación | `app/afirmacion.php` | Registrar una afirmación (no se guarda sin fuente) o corregirla creando una versión nueva | R-01, R-07, R-08 |
+| Extractor | `app/extractor.php` | Día 4 | R-02, R-14, R-15, R-16 |
+| Auditor | `app/auditor.php` | Día 5 | R-17, R-18 |
+| Agente estratega | `app/estratega.php` | Día 5 | R-03, R-19, R-20 |
 
 ## Trazabilidad de Invariantes a Diseño
 
@@ -711,9 +716,9 @@ ENUM('fuente_obligatoria', 'texto_no_encontrado', 'esquema_invalido',
 | INV-3: Cargo, persona y vínculo separados | Tablas independientes. `cargo` sin FK a persona. `vinculo.cargo_id` NULL permitido. Query que crea cargo sin crear persona ni vínculo. |
 | INV-4: Fecha de consulta obligatoria | Restricción NOT NULL en `fuente.fecha_consulta`. Validación de formulario. `fuente.fecha_dato` NULL permitido. Lógica de vigencia por antiguedad (> 12 meses). |
 | INV-5: Estados de evidencia y vigencia | Enumeración con 7 estados en `afirmacion.estado_evidencia`. Enumeración con 3 estados en `afirmacion.vigencia`. Clase CSS `.estado-sugerido` para visualización. Validación de independencia de fuentes para 'corroborado_independiente'. |
-| INV-6: Historial sin sobrescribir | Campos `afirmacion.version`, `es_historico`, `afirmacion_previa_id`. Lógica de corrección: INSERT nueva fila + UPDATE es_historico=1 en anterior. Consulta historial ORDER BY version DESC. |
+| INV-6: Historial sin sobrescribir | Campos `afirmacion.version`, `es_historico`, `afirmacion_previa_id`. Lógica de corrección: INSERT nueva fila + UPDATE es_historico=1 en anterior. Disparadores `trg_afirmacion_no_sobrescribe` y `trg_afirmacion_no_borra`. |
 | INV-7: Instrucciones como datos | Detector de inyección con patrones regex. Delimitadores en prompt `<<<INICIO_FUENTE>>>`. Instrucción explícita al modelo. Servidor MCP con SELECT only. Rechazo de INSERT/UPDATE/DELETE en MCP. Log tipo 'inyeccion_detectada'. |
-| INV-8: Personas DEMO- sin PII | Restricción CHECK `(es_simulada = 0 OR codigo LIKE 'DEMO-%')`. Tabla `persona` sin campos correo, email, telefono, celular. Validación si fuente no es oficial del cliente. |
+| INV-8: Registros simulados DEMO- sin PII | CHECK `(es_simulada = 0 OR codigo LIKE 'DEMO-%')` en `persona`, `cargo` y `fuente`. Tabla `persona` sin campos correo, email, telefono, celular. Etiqueta «Simulado» en pantalla. |
 
 ## Error Handling
 
@@ -822,14 +827,14 @@ La estrategia de testing incluye:
 
 ```
 preverix-SebastianRojas/
-├─ app/
-│  ├─ public/          # Punto de entrada Apache
-│  │  ├─ index.php
-│  │  ├─ ficha.php
-│  │  ├─ directorio.php
-│  │  ├─ extractor.php
-│  │  ├─ auditor.php
-│  │  └─ estratega.php
+├─ app/                # Enmienda Día 3: pantallas en app/ (sin subcarpeta public/)
+│  ├─ index.php
+│  ├─ ficha.php        # P1
+│  ├─ directorio.php   # P2
+│  ├─ detalle.php      # P3
+│  ├─ afirmacion.php   # P4
+│  ├─ config.example.php
+│  ├─ inc/db.php
 │  ├─ src/            # Clases PHP
 │  │  ├─ ExpedienteServicio.php
 │  │  ├─ ExtractorServicio.php
@@ -840,9 +845,9 @@ preverix-SebastianRojas/
 │  └─ assets/         # CSS y JS
 │     ├─ directorio.css
 │     └─ directorio.js
-├─ db/
-│  ├─ schema.sql      # Creación de tablas
-│  └─ seed.sql        # Datos de prueba DEMO-
+├─ database/         # Enmienda Día 3: carpeta exigida por el Documento 3
+│  ├─ schema.sql      # Creación de tablas, restricciones y disparadores
+│  └─ seed.sql        # Datos semilla
 ├─ ia/
 │  ├─ prompts/
 │  │  ├─ extractor.md
