@@ -28,15 +28,15 @@
 
 ## C. Correcciones al contenido generado
 
-La especificación no se generó con Kiro sino con Claude (ver bloque D). Estas son las correcciones hechas al pasar del D0 a la especificación.
+La especificación se generó con Kiro. Estas son las correcciones hechas al pasar del D0 a la especificación.
 
-| # | Qué estaba | Por qué era incorrecto o insuficiente | Cómo quedó |
+| # | Qué generó Kiro | Por qué era incorrecto | Cómo quedó |
 |---|---|---|---|
-| 1 | R5 del D0: "los sugeridos nunca aparecen junto a los confirmados" | No era comprobable: los dos tipos de dato conviven en la misma tabla del directorio | R-05: etiqueta "Sugerido" con estilo punteado, distinta de la de cualquier estado confirmado |
-| 2 | R6 del D0 no decía qué pasa si la fecha del dato está vacía | Contradecía INV-4, que permite la fecha del dato vacía | R-06 criterio 2: se acepta y queda en vigencia pendiente |
-| 3 | R1 del D0 hablaba de un "log" sin definirlo | El diseño no tenía dónde guardar el motivo del rechazo | Tabla `log_rechazo` con tipos de rechazo |
-| 4 | El D0 no tenía requisito sobre el título literal del cargo | INV-2 quedaba sin requisito | R-11 con título original, idioma y traducción separados |
-| 5 | El D0 no impedía que el agente marcara la RFQ como recibida | Se podía inventar el hito R01, que es justo lo que el reto prohíbe | R-19: solo el usuario completa la acción `rfq_recibida`, con fuente |
+| 1 | Requisitos numerados del 1 al 19, con R-03 repetido y una referencia a R-19 | El reto exige conservar los identificadores del D0 | R-01 a R-08 iguales al D0; los nuevos desde R-09, sin repetir |
+| 2 | Un solo requisito para la ficha de expediente | El reto pide al menos dos por componente | Dos requisitos: creación del expediente y decisiones con justificación |
+| 3 | Tiempo de espera de 10 segundos para fuentes externas | El PMV no consulta internet; la lectura automática está fuera del alcance | La causa del resultado parcial la marca el usuario o el presupuesto |
+| 4 | Historial con usuario_id | Supone cuentas de usuario, que están fuera del alcance | Campo de texto creado_por |
+| 5 | Criterios con "SI... ENTONCES" | El reto pide "Cuando [condición], el sistema debe [respuesta]" | Todos los criterios en ese formato |
 
 ## D. Registro de uso de IA
 
