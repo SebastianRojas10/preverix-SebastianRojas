@@ -312,3 +312,10 @@ Las tres son páginas oficiales del cliente en su dominio `lasbambas.com`. Ningu
 | LB-F03 | https://www.lasbambas.com/proveedores-registro-de-proveedores | 2026-12-06 | El registro de proveedores pide razón social, RUC y un correo genérico de la empresa, no personal. |
 
 La razón social se guardó como "Minera Las Bambas", tal como aparece en la fuente oficial. La forma "Minera Las Bambas S.A." no figura en las fuentes oficiales consultadas, así que no se registró.
+
+## F. Revisión crítica del prompt del extractor — Día 4
+
+Se hicieron dos rondas de revisión crítica del prompt y se incorporaron estos cambios:
+
+1. **Coherencia entre entrada y prompt:** se señaló que la sección de entradas mencionaba metadatos que no se proporcionaban en el prompt final. Se cambió para indicar que el modelo recibe únicamente el texto delimitado de la fuente.
+2. **Alineación con el esquema obligatorio:** se señaló que las fechas de experiencia no tienen campo de salida y que `sujeto` necesitaba una definición inequívoca. Se quitaron las fechas de la regla sobre experiencia y se especificó que `sujeto` es el nombre de la organización, cargo o persona tal como aparece en la fuente; además, se aclaró que `es_vacante: true` debe aplicarse a todas las afirmaciones de un puesto anunciado como vacante, incluidas título, sede y funciones.

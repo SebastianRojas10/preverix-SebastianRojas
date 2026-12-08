@@ -7,6 +7,7 @@ $families = [
     'compras_bienes' => 'Compras de bienes',
     'materiales_almacenes' => 'Materiales y almacenes',
     'usuario_tecnico' => 'Usuario técnico',
+    'contratos' => 'Contratos',
 ];
 $levels = [
     'gerencia' => 'Gerencia',
@@ -343,8 +344,8 @@ render_header('Directorio');
                         <td><a href="<?= h($withQuery('cargo', (int) $row['id'])) ?>"><?= h($row['titulo_original']) ?></a></td>
                         <td><?= h($row['idioma']) ?></td>
                         <td><?= $row['traduccion'] === null ? '—' : h($row['traduccion']) ?></td>
-                        <td><?= h($families[$row['familia']] ?? $row['familia']) ?></td>
-                        <td><?= h($levels[$row['nivel']] ?? $row['nivel']) ?></td>
+                        <td><?= $row['familia'] === null ? 'Sin clasificar' : h($families[$row['familia']] ?? $row['familia']) ?></td>
+                        <td><?= $row['nivel'] === null ? 'Sin clasificar' : h($levels[$row['nivel']] ?? $row['nivel']) ?></td>
                         <td><?= $siteName === null ? '—' : '<span title="' . h($row['sede']) . '">' . h($siteName) . '</span>' ?></td>
                         <td>
                             <?php if ($holders === []): ?>

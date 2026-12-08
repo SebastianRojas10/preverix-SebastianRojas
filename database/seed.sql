@@ -10,21 +10,27 @@ INSERT INTO organizacion (
 );
 
 INSERT INTO fuente (
-    id, codigo, url, autor, seccion, dominio, es_oficial_cliente, es_simulada,
-    fecha_consulta, fecha_dato
+    id, codigo, tipo_fuente, url, autor, seccion, dominio, es_oficial_cliente,
+    es_simulada, fecha_consulta, fecha_dato
 ) VALUES
-    (1, 'LB-F01', 'https://www.lasbambas.com/proveedores', NULL, 'Proveedores',
+    (1, 'LB-F01', 'oficial_cliente', 'https://www.lasbambas.com/proveedores', NULL, 'Proveedores',
      'lasbambas.com', 1, 0, '2026-12-06', NULL),
-    (2, 'LB-F02', 'https://www.lasbambas.com/contactenos', NULL, 'Contáctenos',
+    (2, 'LB-F02', 'oficial_cliente', 'https://www.lasbambas.com/contactenos', NULL, 'Contáctenos',
      'lasbambas.com', 1, 0, '2026-12-06', NULL),
-    (3, 'LB-F03', 'https://www.lasbambas.com/proveedores-registro-de-proveedores',
+    (3, 'LB-F03', 'oficial_cliente', 'https://www.lasbambas.com/proveedores-registro-de-proveedores',
      NULL, 'Registro de proveedores', 'lasbambas.com', 1, 0, '2026-12-06', NULL),
-    (4, 'DEMO-F04', 'https://demo-compras.invalid/registro', 'DEMO-Equipo-A',
+    (4, 'DEMO-F04', 'tercero', 'https://demo-compras.invalid/registro', 'DEMO-Equipo-A',
      'DEMO: contenido sintético', 'demo-compras.invalid', 0, 1, '2026-12-06', '2026-11-30'),
-    (5, 'DEMO-F05', 'https://demo-operaciones.invalid/directorio', 'DEMO-Equipo-B',
+    (5, 'DEMO-F05', 'tercero', 'https://demo-operaciones.invalid/directorio', 'DEMO-Equipo-B',
      'DEMO: contenido sintético', 'demo-operaciones.invalid', 0, 1, '2026-12-06', '2026-08-15'),
-    (6, 'DEMO-F06', 'https://demo-mantenimiento.invalid/archivo', 'DEMO-Equipo-C',
-     'DEMO: contenido sintético', 'demo-mantenimiento.invalid', 0, 1, '2026-12-06', '2025-11-30');
+    (6, 'DEMO-F06', 'tercero', 'https://demo-mantenimiento.invalid/archivo', 'DEMO-Equipo-C',
+     'DEMO: contenido sintético', 'demo-mantenimiento.invalid', 0, 1, '2026-12-06', '2025-11-30'),
+    (7, 'DEMO-F-A', 'oficial_cliente', 'https://demo-f-a.invalid/fuente', 'DEMO-Equipo-A',
+     'DEMO: fuente simulada', 'demo-f-a.invalid', 0, 1, '2026-12-06', '2026-08-12'),
+    (8, 'DEMO-F-B', 'declaracion_profesional', 'https://demo-f-b.invalid/declaracion', 'DEMO-Equipo-B',
+     'DEMO: fuente simulada', 'demo-f-b.invalid', 0, 1, '2026-12-06', NULL),
+    (9, 'DEMO-F-C', 'tercero', 'https://demo-f-c.invalid/reporte', 'DEMO-Equipo-C',
+     'DEMO: fuente simulada', 'demo-f-c.invalid', 0, 1, '2026-12-06', '2026-11-03');
 
 INSERT INTO expediente (
     id, unico, organizacion_id, cliente_objetivo, pais, descripcion_oferta, objetivo,

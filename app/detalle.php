@@ -21,6 +21,7 @@ $families = [
     'compras_bienes' => 'Compras de bienes',
     'materiales_almacenes' => 'Materiales y almacenes',
     'usuario_tecnico' => 'Usuario técnico',
+    'contratos' => 'Contratos',
 ];
 $levels = [
     'gerencia' => 'Gerencia',
@@ -231,8 +232,8 @@ render_header($title);
                 <div><dt>Título original</dt><dd><?= h($entity['titulo_original']) ?></dd></div>
                 <div><dt>Idioma del título</dt><dd><?= h($entity['idioma']) ?></dd></div>
                 <div><dt>Traducción</dt><dd><?= $entity['traduccion'] === null ? 'No requiere traducción' : h($entity['traduccion']) ?></dd></div>
-                <div><dt>Familia</dt><dd><?= h($families[$entity['familia']] ?? $entity['familia']) ?></dd></div>
-                <div><dt>Nivel</dt><dd><?= h($levels[$entity['nivel']] ?? $entity['nivel']) ?></dd></div>
+                <div><dt>Familia</dt><dd><?= $entity['familia'] === null ? 'Sin clasificar' : h($families[$entity['familia']] ?? $entity['familia']) ?></dd></div>
+                <div><dt>Nivel</dt><dd><?= $entity['nivel'] === null ? 'Sin clasificar' : h($levels[$entity['nivel']] ?? $entity['nivel']) ?></dd></div>
                 <div><dt>Sede</dt><dd><?= $entity['sede'] === null ? '—' : h($entity['sede']) ?></dd></div>
                 <div><dt>Fuente del cargo</dt><dd>
                     <?= $renderSource($source['codigo'], $source['url']) ?>

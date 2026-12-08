@@ -46,6 +46,7 @@ CREATE TABLE fuente (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     codigo VARCHAR(100) NOT NULL,
+    tipo_fuente ENUM('oficial_cliente', 'declaracion_profesional', 'tercero') NOT NULL,
     url VARCHAR(2048) NOT NULL,
     autor VARCHAR(255) NULL,
     seccion VARCHAR(255) NULL,
@@ -85,8 +86,8 @@ CREATE TABLE cargo (
     titulo_original VARCHAR(255) NOT NULL,
     idioma ENUM('es', 'en') NOT NULL,
     traduccion VARCHAR(255) NULL,
-    familia ENUM('compras_bienes', 'materiales_almacenes', 'usuario_tecnico') NOT NULL,
-    nivel ENUM('gerencia', 'jefatura', 'profesional') NOT NULL,
+    familia ENUM('compras_bienes', 'materiales_almacenes', 'usuario_tecnico', 'contratos') NULL,
+    nivel ENUM('gerencia', 'jefatura', 'profesional') NULL,
     es_simulado TINYINT UNSIGNED NOT NULL DEFAULT 0,
     fuente_id INT UNSIGNED NOT NULL,
     PRIMARY KEY (id),
@@ -201,10 +202,26 @@ CREATE TABLE afirmacion (
         FOREIGN KEY (afirmacion_previa_id) REFERENCES afirmacion (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE descarte (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    fuente_id INT UNSIGNED NOT NULL,
+    regla ENUM('VR-1', 'VR-2', 'VR-3', 'VR-4', 'VR-5', 'VR-6', 'VR-7', 'VR-8') NOT NULL,
+    sujeto_tipo VARCHAR(100) NULL,
+    sujeto TEXT NULL,
+    atributo VARCHAR(100) NULL,
+    valor TEXT NULL,
+    texto_literal TEXT NULL,
+    motivo TEXT NOT NULL,
+    creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_descarte_fuente
+        FOREIGN KEY (fuente_id) REFERENCES fuente (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE celda_matriz (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     expediente_id INT UNSIGNED NOT NULL,
-    familia ENUM('compras_bienes', 'materiales_almacenes', 'usuario_tecnico') NOT NULL,
+    familia ENUM('compras_bienes', 'materiales_almacenes', 'usuario_tecnico', 'contratos') NOT NULL,
     nivel ENUM('gerencia', 'jefatura', 'profesional') NOT NULL,
     aplica TINYINT UNSIGNED NOT NULL DEFAULT 1,
     prioridad ENUM('alta', 'media', 'baja') NOT NULL,

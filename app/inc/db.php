@@ -69,6 +69,7 @@ function render_header(string $title): void
         <nav aria-label="Menú principal">
             <a href="ficha.php">Ficha de expediente</a>
             <a href="directorio.php">Directorio</a>
+            <a href="extraer.php">Extraer afirmaciones</a>
         </nav>
     </header>
     <main class="container">

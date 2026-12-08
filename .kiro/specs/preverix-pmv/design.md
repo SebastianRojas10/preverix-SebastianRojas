@@ -145,6 +145,7 @@ erDiagram
     fuente ||--o{ cargo : documenta
     fuente ||--o{ vinculo : documenta
     fuente ||--o{ sede : documenta
+    fuente ||--o{ descarte : registra
     afirmacion |o--o| afirmacion : "version previa"
     expediente ||--o{ afirmacion : contiene
     expediente ||--o{ celda_matriz : planifica
@@ -184,6 +185,7 @@ erDiagram
     fuente {
         int id PK
         varchar codigo UK "DEMO- si es simulada"
+        enum tipo_fuente "NOT NULL; oficial_cliente, declaracion_profesional, tercero"
         varchar url
         varchar autor
         varchar seccion
@@ -208,10 +210,22 @@ erDiagram
         varchar titulo_original "INV-2"
         enum idioma "INV-2"
         varchar traduccion "NULL INV-2"
-        enum familia
-        enum nivel
+        enum familia "NULL; compras_bienes, materiales_almacenes, usuario_tecnico, contratos"
+        enum nivel "NULL; gerencia, jefatura, profesional"
         tinyint es_simulado
         int fuente_id FK
+    }
+    descarte {
+        int id PK
+        int fuente_id FK "NOT NULL"
+        enum regla "NOT NULL; VR-1 a VR-8"
+        varchar sujeto_tipo "NULL"
+        text sujeto "NULL"
+        varchar atributo "NULL"
+        text valor "NULL"
+        text texto_literal "NULL"
+        text motivo "NOT NULL"
+        datetime creado_en "DEFAULT CURRENT_TIMESTAMP"
     }
     persona {
         int id PK
@@ -248,7 +262,7 @@ erDiagram
     celda_matriz {
         int id PK
         int expediente_id FK
-        enum familia
+        enum familia "compras_bienes, materiales_almacenes, usuario_tecnico, contratos"
         enum nivel
         tinyint aplica
         enum prioridad
@@ -299,8 +313,11 @@ Todas se aplican en la base (`database/schema.sql`); la aplicación las valida a
 
 | Tabla | Restricción | Invariante |
 |-------|------------|-----------|
+| fuente | `tipo_fuente` ENUM NOT NULL: `oficial_cliente`, `declaracion_profesional` o `tercero`; el tipo de la fuente es el que consulta el verificador, independientemente de `es_simulada` y `es_oficial_cliente` | Día 4 |
 | afirmacion | `fuente_id NOT NULL` + clave foránea a `fuente` + disparador `trg_afirmacion_fuente_obligatoria` | INV-1 |
-| cargo | `titulo_original`, `idioma` y `traduccion` (NULL) separados + disparador `trg_cargo_titulo_literal` que impide cambiar el título | INV-2 |
+| descarte | `fuente_id NOT NULL` + FK a `fuente`; `regla` ENUM `VR-1` a `VR-8` NOT NULL; `sujeto_tipo`, `sujeto`, `atributo`, `valor` y `texto_literal` admiten NULL; `motivo` NOT NULL | Día 4 |
+| cargo | `titulo_original`, `idioma` y `traduccion` (NULL) separados + disparador `trg_cargo_titulo_literal` que impide cambiar el título; `familia` admite `compras_bienes`, `materiales_almacenes`, `usuario_tecnico`, `contratos` o NULL; `nivel` admite los niveles existentes o NULL | INV-2; Día 4 |
+| celda_matriz | `familia` ENUM incluye `contratos` | Día 4 |
 | vinculo / persona | `vinculo.cargo_id` admite NULL; `persona` no tiene columna de cargo | INV-3 |
 | fuente | `fecha_consulta NOT NULL` + CHECK `chk_fuente_fecha_consulta_valida` (`fecha_consulta >= '2000-01-01'`), que rechaza la fecha `0000-00-00` que MariaDB pone en modo no estricto; `fecha_dato` NULL | INV-4 |
 | afirmacion | `estado_evidencia` ENUM de 7 valores y `vigencia` ENUM de 3, ambos con CHECK (en modo no estricto un ENUM inválido se guardaría vacío) | INV-5 |
@@ -319,8 +336,8 @@ ENUM('confirmado_cliente', 'declarado_profesional', 'corroborado_independiente',
 -- Vigencia (3 valores)
 ENUM('vigente', 'vigencia_pendiente', 'historico')
 
--- Familia de cargo (3 valores, las de la matriz del D0)
-ENUM('compras_bienes', 'materiales_almacenes', 'usuario_tecnico')
+-- Familia de cargo (4 valores; familia y nivel pueden ser NULL en cargo)
+ENUM('compras_bienes', 'materiales_almacenes', 'usuario_tecnico', 'contratos')
 
 -- Nivel jerárquico (3 valores, los de la matriz del D0)
 ENUM('gerencia', 'jefatura', 'profesional')
@@ -700,8 +717,8 @@ ENUM('pendiente', 'en_gestion', 'completado', 'bloqueado', 'no_requerido')
 | Pantalla | Archivo | Propósito | Requisito |
 |----------|---------|-----------|-----------|
 | P1. Ficha de expediente | `app/ficha.php` | Crear y editar el único expediente: cliente, país, oferta, objetivo, ruta, hito y tres decisiones justificadas | R-09, R-10 |
-| P2. Directorio | `app/directorio.php` | Cargos y personas con filtros por familia, nivel, estado y vigencia; etiqueta «Simulado»; sugerido con estilo distinto | R-04, R-05, R-13 |
-| P3. Detalle con evidencia | `app/detalle.php` | Afirmaciones de un cargo o persona con fuente, fecha del dato, fecha de consulta, título original y traducción, e historial de versiones | R-06, R-08, R-11, R-12 |
+| P2. Directorio | `app/directorio.php` | Cargos y personas con filtros por familia (incluye Contratos), nivel, estado y vigencia; «Sin clasificar» para familia o nivel NULL; etiqueta «Simulado»; sugerido con estilo distinto | R-04, R-05, R-13; Día 4 |
+| P3. Detalle con evidencia | `app/detalle.php` | Afirmaciones de un cargo o persona con fuente, fecha del dato, fecha de consulta, título original y traducción, e historial de versiones; muestra «Sin clasificar» cuando familia o nivel es NULL | R-06, R-08, R-11, R-12; Día 4 |
 | P4. Registrar o corregir afirmación | `app/afirmacion.php` | Registrar una afirmación (no se guarda sin fuente) o corregirla creando una versión nueva | R-01, R-07, R-08 |
 | Extractor | `app/extractor.php` | Día 4 | R-02, R-14, R-15, R-16 |
 | Auditor | `app/auditor.php` | Día 5 | R-17, R-18 |

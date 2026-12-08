@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "preverix-lectura": {
+      "type": "stdio",
+     "command": "C:\\Sebastian\\Sebastian\\python.exe",
+      "args": ["${workspaceFolder}\\mcp\\servidor.py"]
+    }
+  }
+}
