@@ -456,6 +456,10 @@ function verificador_procesar(
                 'vigencia' => $evidence['vigencia'],
                 'creado_por' => $promptFilename,
             ]);
+            $updateCodeStatement = $pdo->prepare(
+                "UPDATE afirmacion SET codigo = CONCAT('AF-', id) WHERE id = :id"
+            );
+            $updateCodeStatement->execute(['id' => (int) $pdo->lastInsertId()]);
             $accepted[] = [
                 'sujeto' => $assertion['sujeto'],
                 'atributo' => $assertion['atributo'],

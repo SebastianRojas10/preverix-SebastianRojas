@@ -149,6 +149,7 @@ CREATE TABLE plan_r01 (
 
 CREATE TABLE afirmacion (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    codigo VARCHAR(30) NULL,
     creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     expediente_id INT UNSIGNED NOT NULL,
     fuente_id INT UNSIGNED NOT NULL,
@@ -172,6 +173,7 @@ CREATE TABLE afirmacion (
     afirmacion_previa_id INT UNSIGNED NULL,
     creado_por VARCHAR(100) NOT NULL,
     PRIMARY KEY (id),
+    UNIQUE KEY uq_afirmacion_codigo (codigo),
     UNIQUE KEY uq_afirmacion_previa (afirmacion_previa_id),
     CONSTRAINT chk_afirmacion_estado_evidencia CHECK (
         estado_evidencia IN (
@@ -243,6 +245,12 @@ CREATE TABLE accion (
     orden INT UNSIGNED NOT NULL,
     hito VARCHAR(100) NOT NULL,
     paso VARCHAR(500) NOT NULL,
+    cargo_o_canal VARCHAR(255) NULL,
+    pertinencia ENUM('alta', 'media', 'baja') NULL,
+    confianza VARCHAR(50) NULL,
+    afirmaciones_citadas TEXT NULL,
+    es_verificacion TINYINT NOT NULL DEFAULT 0,
+    simulado TINYINT NOT NULL DEFAULT 0,
     responsable VARCHAR(255) NULL,
     fecha DATE NULL,
     canal VARCHAR(500) NULL,
@@ -265,6 +273,16 @@ CREATE TABLE accion (
         FOREIGN KEY (afirmacion_id) REFERENCES afirmacion (id),
     CONSTRAINT fk_accion_fuente_rfq
         FOREIGN KEY (fuente_rfq_id) REFERENCES fuente (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE informe (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    resumen TEXT NOT NULL,
+    total_vacios INT NOT NULL,
+    origen VARCHAR(50) NOT NULL DEFAULT 'n8n',
+    creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT chk_informe_resumen CHECK (CHAR_LENGTH(resumen) <= 1000)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE log_rechazo (
@@ -374,11 +392,22 @@ BEGIN
        OR NOT (NEW.afirmacion_previa_id <=> OLD.afirmacion_previa_id)
        OR NOT (BINARY NEW.creado_por <=> BINARY OLD.creado_por)
        OR NOT (NEW.creado_en <=> OLD.creado_en)
-       OR OLD.es_historico <> 0
-       OR NEW.es_historico <> 1
-       OR NEW.vigencia <> 'historico' THEN
+       OR NOT (
+           (
+               OLD.es_historico = 0
+               AND NEW.es_historico = 1
+               AND NEW.vigencia = 'historico'
+               AND NEW.codigo <=> OLD.codigo
+           )
+           OR (
+               OLD.codigo IS NULL
+               AND (NEW.codigo <=> CONCAT('AF-', OLD.id))
+               AND NEW.es_historico <=> OLD.es_historico
+               AND NEW.vigencia <=> OLD.vigencia
+           )
+       ) THEN
         SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'INV-6: las afirmaciones son inmutables; solo se permite marcar historico';
+            SET MESSAGE_TEXT = 'INV-6: las afirmaciones son inmutables; solo se permite asignar su codigo o marcar historico';
     END IF;
 END$$
 

@@ -277,6 +277,139 @@ textarea:focus {
     background: #fff;
 }
 
+.notice-simulation {
+    border: 1px solid #a47721;
+    background: #fff6df;
+    color: #614100;
+    font-weight: 700;
+}
+
+.void-list {
+    display: grid;
+    gap: 1rem;
+}
+
+.void-card {
+    padding: 1rem 1.25rem;
+    border: 1px solid #d5dfe5;
+    border-left-width: 0.45rem;
+    border-radius: 0.4rem;
+    background: #fff;
+}
+
+.void-card h3 {
+    margin-top: 0;
+}
+
+.matrix-scroll {
+    overflow-x: auto;
+}
+
+.coverage-matrix {
+    width: 100%;
+    min-width: 640px;
+    border-collapse: separate;
+    border-spacing: 0.5rem;
+}
+
+.coverage-matrix th {
+    padding: 0.65rem;
+    color: #123047;
+    text-align: left;
+}
+
+.coverage-matrix td {
+    width: 27%;
+}
+
+.matrix-cell {
+    display: flex;
+    min-height: 7rem;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.85rem;
+    border: 1px solid #c5d0d7;
+    border-radius: 0.4rem;
+    color: #17212b;
+    text-decoration: none;
+}
+
+.matrix-cell:hover,
+.matrix-cell:focus-visible {
+    outline: 3px solid #17658a;
+    outline-offset: 2px;
+}
+
+.state-no_aplica,
+.legend-swatch.state-no_aplica {
+    border-color: #9aa5ab;
+    background: #e3e7e9;
+}
+
+.state-sin_evidencia,
+.legend-swatch.state-sin_evidencia {
+    border-color: #b94a48;
+    background: #f9d9d8;
+}
+
+.state-solo_sugerida,
+.legend-swatch.state-solo_sugerida {
+    border-color: #bd7624;
+    background: #ffe4c2;
+}
+
+.state-evidencia_parcial,
+.legend-swatch.state-evidencia_parcial {
+    border-color: #b99b20;
+    background: #fff2b8;
+}
+
+.state-con_evidencia_cliente,
+.legend-swatch.state-con_evidencia_cliente {
+    border-color: #38835a;
+    background: #d7efdf;
+}
+
+.matrix-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    margin: 1rem 0 2rem;
+    padding: 0;
+    list-style: none;
+}
+
+.matrix-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.legend-swatch {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid;
+    border-radius: 0.2rem;
+}
+
+.cell-job-list {
+    padding: 1rem 1rem 1rem 2rem;
+    border: 1px solid #d5dfe5;
+    border-radius: 0.5rem;
+    background: #fff;
+}
+
+.cell-job-list li + li {
+    margin-top: 0.65rem;
+}
+
+.cell-job-list a {
+    color: #125d83;
+    font-weight: 700;
+}
+
 .json-output {
     max-height: 36rem;
     overflow: auto;
@@ -374,5 +507,81 @@ textarea:focus {
 
     .detail-wide {
         grid-column: auto;
+    }
+}
+
+@media print {
+    @page {
+        size: landscape;
+        margin: 0.8cm;
+    }
+
+    :root,
+    body {
+        background: #fff;
+        color: #000;
+        font-size: 8pt;
+    }
+
+    .site-header,
+    .print-button,
+    .button {
+        display: none !important;
+    }
+
+    .container {
+        width: 100%;
+        margin: 0;
+    }
+
+    h1 {
+        margin-bottom: 0.6rem;
+        font-size: 15pt;
+    }
+
+    h2 {
+        margin: 0.8rem 0 0.4rem;
+        font-size: 10pt;
+    }
+
+    .detail-section {
+        margin: 0.6rem 0;
+        break-inside: avoid;
+    }
+
+    .detail-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.4rem;
+        padding: 0.5rem;
+    }
+
+    .matrix-scroll,
+    .table-scroll {
+        overflow: visible;
+    }
+
+    .coverage-matrix {
+        min-width: 0;
+        border-spacing: 0.2rem;
+    }
+
+    .coverage-matrix th,
+    .coverage-matrix td,
+    .directory-table th,
+    .directory-table td {
+        padding: 0.3rem;
+    }
+
+    .directory-table {
+        font-size: 8pt;
+    }
+
+    .state-no_aplica,
+    .state-sin_evidencia,
+    .state-solo_sugerida,
+    .state-evidencia_parcial,
+    .state-con_evidencia_cliente {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
     }
 }

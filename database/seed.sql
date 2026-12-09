@@ -221,6 +221,9 @@ INSERT INTO afirmacion (
     'sugerido_preverix', 'vigente', 1, 0, NULL, 'seed_preverix'
 );
 
+UPDATE afirmacion
+SET codigo = CONCAT('AF-', id);
+
 INSERT INTO celda_matriz (
     id, expediente_id, familia, nivel, aplica, prioridad, es_critica,
     estado_investigacion, consulta_es, consulta_en

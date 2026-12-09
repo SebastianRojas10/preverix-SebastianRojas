@@ -70,6 +70,11 @@ function render_header(string $title): void
             <a href="ficha.php">Ficha de expediente</a>
             <a href="directorio.php">Directorio</a>
             <a href="extraer.php">Extraer afirmaciones</a>
+            <a href="auditor.php">Auditor</a>
+            <a href="mapa.php">Mapa</a>
+            <a href="importar_plan.php">Importar plan</a>
+            <a href="reporte.php">Reporte R01</a>
+            <a href="informes.php">Informes</a>
         </nav>
     </header>
     <main class="container">

@@ -244,6 +244,7 @@ erDiagram
     }
     afirmacion {
         int id PK
+        varchar codigo UK "NULL; AF-<id>"
         int expediente_id FK
         int fuente_id FK "NOT NULL INV-1"
         enum tipo_entidad
@@ -278,6 +279,12 @@ erDiagram
         int orden
         enum hito
         varchar paso
+        varchar cargo_o_canal "NULL"
+        enum pertinencia "NULL; alta, media, baja"
+        varchar confianza "NULL"
+        text afirmaciones_citadas "NULL; lista JSON de códigos AF-<id>"
+        tinyint es_verificacion "DEFAULT 0"
+        tinyint simulado "DEFAULT 0"
         varchar responsable
         date fecha
         varchar canal
@@ -286,6 +293,13 @@ erDiagram
         enum estado
         tinyint rfq_recibida
         int fuente_rfq_id FK
+    }
+    informe {
+        int id PK
+        text resumen "CHAR_LENGTH <= 1000"
+        int total_vacios
+        varchar origen "DEFAULT n8n"
+        datetime creado_en "DEFAULT CURRENT_TIMESTAMP"
     }
     plan_r01 {
         int id PK
@@ -322,9 +336,12 @@ Todas se aplican en la base (`database/schema.sql`); la aplicación las valida a
 | fuente | `fecha_consulta NOT NULL` + CHECK `chk_fuente_fecha_consulta_valida` (`fecha_consulta >= '2000-01-01'`), que rechaza la fecha `0000-00-00` que MariaDB pone en modo no estricto; `fecha_dato` NULL | INV-4 |
 | afirmacion | `estado_evidencia` ENUM de 7 valores y `vigencia` ENUM de 3, ambos con CHECK (en modo no estricto un ENUM inválido se guardaría vacío) | INV-5 |
 | afirmacion | `version`, `es_historico`, `afirmacion_previa_id` (UNIQUE) + CHECK de cadena + CHECK `es_historico = 0 OR vigencia = 'historico'` + disparadores `trg_afirmacion_validar_version`, `trg_afirmacion_no_sobrescribe` y `trg_afirmacion_no_borra`. Al corregir, primero se inserta la versión nueva y después se marca la anterior como histórica | INV-6 |
+| afirmacion | `codigo VARCHAR(30) NULL UNIQUE`; el seed y las nuevas afirmaciones del verificador reciben `AF-<id>` después de insertarse. El disparador solo permite completar el código una vez con el valor derivado del id | Día 5, paso 1 |
 | persona, cargo, fuente | CHECK `(es_simulada = 0 OR codigo LIKE 'DEMO-%')`; `persona.es_simulada` con DEFAULT 1; ninguna columna de correo ni teléfono | INV-8 |
 | expediente | columna `unico` con UNIQUE y CHECK = 1 | R-09 |
+| accion | `cargo_o_canal VARCHAR(255) NULL`, `pertinencia ENUM('alta','media','baja') NULL`, `confianza VARCHAR(50) NULL`, `afirmaciones_citadas TEXT NULL` (lista JSON de códigos AF-<id>), `es_verificacion TINYINT NOT NULL DEFAULT 0` y `simulado TINYINT NOT NULL DEFAULT 0`; pertinencia y confianza se guardan por separado | Día 5, paso 1 |
 | accion | CHECK `rfq_recibida = 0 OR fuente_rfq_id IS NOT NULL` | R-20 |
+| informe | `resumen TEXT NOT NULL`, con CHECK `CHAR_LENGTH(resumen) <= 1000`; `total_vacios INT NOT NULL`, `origen VARCHAR(50) NOT NULL DEFAULT 'n8n'`, `creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` | Día 5, paso 1 |
 
 ### Enumeraciones
 
@@ -615,9 +632,9 @@ ENUM('pendiente', 'en_gestion', 'completado', 'bloqueado', 'no_requerido')
 - Plan parcial incluye lista de componentes completados/pendientes
 
 **R-19 - Plan con respaldo:**
-- Cada paso requiere: cargo, canal, pertinencia (alta|media|baja), confianza (estado_evidencia), afirmacion_id
-- Validar que afirmacion_id exista en base de datos (SELECT COUNT(*) = 1)
-- Si no existe → descartar paso con log_rechazo 'sin_respaldo_en_base'
+- Cada paso guarda `cargo_o_canal`, `pertinencia` (alta|media|baja), `confianza` y `afirmaciones_citadas` (lista JSON de códigos AF-<id>) en campos separados
+- Validar que cada código citado exista en base de datos
+- Si un código no existe → descartar paso con log_rechazo 'sin_respaldo_en_base'
 - Leer datos solo vía servidor MCP con permisos SELECT
 - Incrementar contador_llamadas al finalizar
 
@@ -657,29 +674,26 @@ ENUM('pendiente', 'en_gestion', 'completado', 'bloqueado', 'no_requerido')
   "pasos": [
     {
       "orden": 1,
-      "cargo": "Gerente General de Operaciones",
-      "canal": "Correo oficial operaciones@lasbambas.com.pe",
+      "cargo_o_canal": "Gerente General de Operaciones; correo oficial operaciones@lasbambas.com.pe",
       "pertinencia": "alta",
       "confianza": "confirmado_cliente",
-      "afirmacion_id": 42,
+      "afirmaciones_citadas": ["AF-42"],
       "justificacion": "Responsable directo de infraestructura operativa donde se instalan rejillas y plataformas"
     },
     {
       "orden": 2,
-      "cargo": "Jefe de Compras Corporativo",
-      "canal": "Portal de proveedores lasbambas.com.pe/proveedores",
+      "cargo_o_canal": "Jefe de Compras Corporativo; portal de proveedores lasbambas.com.pe/proveedores",
       "pertinencia": "alta",
       "confianza": "reportado_tercero",
-      "afirmacion_id": 38,
+      "afirmaciones_citadas": ["AF-38"],
       "justificacion": "Canal formal para registro y envío de cotizaciones"
     },
     {
       "orden": 3,
-      "cargo": "Gerente de Mantenimiento",
-      "canal": "Teléfono sede Apurímac",
+      "cargo_o_canal": "Gerente de Mantenimiento; teléfono sede Apurímac",
       "pertinencia": "media",
       "confianza": "sugerido_preverix",
-      "afirmacion_id": 55,
+      "afirmaciones_citadas": ["AF-55"],
       "justificacion": "Usuario final de tuberías y plataformas; puede influir en especificaciones técnicas"
     }
   ],
@@ -795,7 +809,7 @@ PREVERIX usa pruebas basadas en ejemplos concretos y casos de regresión porque 
 **Pruebas de integración:**
 - Flujo completo: texto fuente → Gemini → validación → guardado
 - Lectura de datos vía MCP con permisos SELECT
-- Generación de plan con verificación de afirmacion_id
+- Generación de plan con verificación de códigos AF-<id> citados
 - Orquestación n8n para auditoría
 
 **Pruebas de regresión:**
@@ -937,7 +951,7 @@ FLUSH PRIVILEGES;
 | R-16 | Validación estados permitidos | Solo 3 estados para extractor |
 | R-17 | Recorrido 9 celdas, conteo vigentes | Motivos: sin_afirmaciones, solo_inferencias |
 | R-18 | Mensaje y advertencia | Nunca "cobertura completa" |
-| R-19 | Validación afirmacion_id existe, MCP SELECT | INV-1, INV-7, incrementar contador |
+| R-19 | Validación de códigos AF-<id> citados, MCP SELECT | INV-1, INV-7, incrementar contador |
 | R-20 | Validación rfq_recibida, fuente_rfq_id NOT NULL | INV-1, solo usuario marca |
 | R-21 | Usuario MySQL readonly, rechazo UPDATE/DELETE | INV-7, permiso_denegado |
 

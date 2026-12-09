@@ -47,7 +47,28 @@ Herramientas disponibles:
   cargos y estados de evidencia actuales; permite filtrar por familia y nivel,
   o limitarse a cargos sin ningún vínculo.
 - `ver_afirmaciones(codigo)`: devuelve las afirmaciones actuales de un cargo o
-  persona, junto con estado, vigencia y fechas de la fuente.
+  persona, junto con su código `AF-<id>`, estado, vigencia y fechas de la fuente.
+- `ver_vacios()`: audita las nueve celdas de la matriz con las mismas reglas y
+  precedencia que `app/inc/auditor.php`; cuenta afirmaciones actuales de cargos
+  y vínculos, e incluye motivos, consultas, tareas correctivas y cargos. Si no
+  hay vacíos, devuelve en `mensaje_cierre` «Sin vacíos detectados en las fuentes
+  registradas; esto no prueba que no existan otros cargos». Nunca declara
+  cobertura total.
+- `ver_expediente()`: devuelve los datos del expediente (`cliente_objetivo`,
+  `pais`, `descripcion_oferta`, `objetivo`, `ruta_activa` e `hito_exito`), la
+  organización, sus fuentes por tipo, cargos y su condición simulada, y conteos
+  de afirmaciones actuales por estado. Incluye las afirmaciones actuales de la
+  organización con su código AF y código de fuente para citarlas, todas las
+  acciones de planes R01 con orden, hito, paso, cargo o canal, estado,
+  pertinencia, confianza y marcas de verificación/simulación; conserva además
+  `acciones_pendientes`. No devuelve responsables ni otros nombres de personas;
+  redacta nombres conocidos, correos y teléfonos si aparecen en los textos.
+
+Las cuatro herramientas consultan mediante `_select`, que solo acepta
+instrucciones `SELECT`; la conexión usa las credenciales `DB_MCP_USER` y
+`DB_MCP_PASSWORD` del `.env` y no permite el usuario `root`. Los filtros
+disponibles se validan contra listas permitidas; las nuevas herramientas no
+reciben parámetros.
 
 El servidor lee `DB_MCP_USER` y `DB_MCP_PASSWORD` del `.env` ubicado en la raíz.
 No registres ni compartas ese archivo.
