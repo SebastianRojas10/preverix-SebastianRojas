@@ -62,7 +62,7 @@ function plan_r01_revisar_textos(mixed $value, string $path, array &$errors): vo
     }
 }
 
-function validar_plan(PDO $pdo, string $json): array
+function validar_plan_con_datos(string $json, array $afirmaciones, array $cargos): array
 {
     $object = json_decode($json);
     if (json_last_error() !== JSON_ERROR_NONE || !is_object($object)) {
@@ -124,15 +124,21 @@ function validar_plan(PDO $pdo, string $json): array
         'simulado',
     ];
     $coveredMilestones = [];
-    $assertionQuery = $pdo->prepare(
-        'SELECT id, estado_evidencia, vigencia
-         FROM afirmacion
-         WHERE codigo = :codigo AND es_historico = 0
-         LIMIT 1'
-    );
-    $jobQuery = $pdo->prepare(
-        'SELECT id, es_simulado FROM cargo WHERE codigo = :codigo LIMIT 1'
-    );
+    $assertionsByCode = [];
+    foreach ($afirmaciones as $assertion) {
+        if (
+            isset($assertion['codigo'])
+            && (!array_key_exists('es_historico', $assertion) || (int) $assertion['es_historico'] === 0)
+        ) {
+            $assertionsByCode[$assertion['codigo']] ??= $assertion;
+        }
+    }
+    $jobsByCode = [];
+    foreach ($cargos as $job) {
+        if (isset($job['codigo'])) {
+            $jobsByCode[strtoupper($job['codigo'])] ??= $job;
+        }
+    }
 
     foreach ($steps as $index => $step) {
         $stepNumber = $index + 1;
@@ -204,8 +210,7 @@ function validar_plan(PDO $pdo, string $json): array
                     continue;
                 }
 
-                $assertionQuery->execute(['codigo' => $citation]);
-                $assertion = $assertionQuery->fetch();
+                $assertion = $assertionsByCode[$citation] ?? false;
                 if ($assertion === false) {
                     $errors[] = $label . ': la afirmación ' . $citation . ' no existe o no es actual.';
                     continue;
@@ -241,8 +246,7 @@ function validar_plan(PDO $pdo, string $json): array
 
         $jobCode = $step['cargo_o_canal'] ?? null;
         if (is_string($jobCode) && preg_match('/^[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]+)+$/iD', $jobCode) === 1) {
-            $jobQuery->execute(['codigo' => $jobCode]);
-            $job = $jobQuery->fetch();
+            $job = $jobsByCode[strtoupper($jobCode)] ?? false;
             if ($job === false) {
                 $errors[] = $label . ': el código de cargo ' . $jobCode . ' no existe.';
             } elseif (($step['simulado'] ?? null) === false && (int) $job['es_simulado'] === 1) {
@@ -264,4 +268,77 @@ function validar_plan(PDO $pdo, string $json): array
         'errores' => $errors,
         'plan' => $plan,
     ];
+}
+
+function validar_plan(PDO $pdo, string $json): array
+{
+    $decodedObject = json_decode($json);
+    if (json_last_error() !== JSON_ERROR_NONE || !is_object($decodedObject)) {
+        return validar_plan_con_datos($json, [], []);
+    }
+
+    $plan = json_decode($json, true);
+    if (!is_array($plan)) {
+        return validar_plan_con_datos($json, [], []);
+    }
+
+    $assertionCodes = [];
+    $jobCodes = [];
+    $steps = $plan['plan_r01'] ?? null;
+    if (is_array($steps) && array_is_list($steps)) {
+        foreach ($steps as $step) {
+            if (!is_array($step)) {
+                continue;
+            }
+
+            $citations = $step['afirmaciones_citadas'] ?? null;
+            if (is_array($citations) && array_is_list($citations)) {
+                foreach ($citations as $citation) {
+                    if (is_string($citation) && preg_match('/^AF-\d+$/D', $citation) === 1) {
+                        $assertionCodes[$citation] = true;
+                    }
+                }
+            }
+
+            $jobCode = $step['cargo_o_canal'] ?? null;
+            if (is_string($jobCode) && preg_match('/^[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]+)+$/iD', $jobCode) === 1) {
+                $jobCodes[$jobCode] = true;
+            }
+        }
+    }
+
+    $assertions = [];
+    if ($assertionCodes !== []) {
+        $assertionQuery = $pdo->prepare(
+            'SELECT codigo, estado_evidencia, vigencia, es_historico
+             FROM afirmacion
+             WHERE codigo = :codigo AND es_historico = 0
+             LIMIT 1'
+        );
+        foreach (array_keys($assertionCodes) as $code) {
+            $assertionQuery->execute(['codigo' => $code]);
+            $assertion = $assertionQuery->fetch();
+            if ($assertion !== false) {
+                $assertions[] = $assertion;
+            }
+        }
+    }
+
+    $jobs = [];
+    if ($jobCodes !== []) {
+        $jobQuery = $pdo->prepare('SELECT codigo, es_simulado FROM cargo WHERE codigo = :codigo LIMIT 1');
+        foreach (array_keys($jobCodes) as $code) {
+            $jobQuery->execute(['codigo' => $code]);
+            $job = $jobQuery->fetch();
+            if ($job !== false) {
+                $jobs[] = $job;
+            }
+        }
+    }
+
+    return validar_plan_con_datos(
+        $json,
+        $assertions,
+        $jobs
+    );
 }

@@ -77,22 +77,15 @@ function motivo_estado_celda(string $estado): string
     };
 }
 
-function auditar(PDO $pdo, bool $simularCoberturaCompleta = false): array
+function auditor_indexar_celdas(array $celdas): array
 {
-    $matrixStatement = $pdo->query(
-        'SELECT id, expediente_id, familia, nivel, aplica, consulta_es, consulta_en
-         FROM celda_matriz
-         WHERE expediente_id = (SELECT id FROM expediente ORDER BY id ASC LIMIT 1)'
-    );
-    $matrixRows = $matrixStatement->fetchAll();
     $matrixByKey = [];
-
-    foreach ($matrixRows as $row) {
-        $key = $row['familia'] . '|' . $row['nivel'];
+    foreach ($celdas as $cell) {
+        $key = $cell['familia'] . '|' . $cell['nivel'];
         if (isset($matrixByKey[$key])) {
             throw new RuntimeException('La matriz contiene celdas duplicadas para una familia y nivel.');
         }
-        $matrixByKey[$key] = $row;
+        $matrixByKey[$key] = $cell;
     }
 
     $expectedCellCount = count(AUDITOR_FAMILIAS) * count(AUDITOR_NIVELES);
@@ -100,26 +93,34 @@ function auditar(PDO $pdo, bool $simularCoberturaCompleta = false): array
         throw new RuntimeException('La matriz debe contener exactamente las nueve celdas auditables.');
     }
 
-    $cellKeys = [];
     foreach (AUDITOR_FAMILIAS as $family) {
         foreach (AUDITOR_NIVELES as $level) {
             $key = $family . '|' . $level;
             if (!isset($matrixByKey[$key])) {
                 throw new RuntimeException('Falta una celda requerida en la matriz: ' . $key);
             }
-            $cellKeys[$key] = true;
         }
     }
 
-    $cargoStatement = $pdo->query(
-        "SELECT id, codigo, titulo_original, familia, nivel, es_simulado
-         FROM cargo
-         WHERE familia IN ('compras_bienes', 'materiales_almacenes', 'usuario_tecnico')
-           AND nivel IN ('gerencia', 'jefatura', 'profesional')
-         ORDER BY familia, nivel, titulo_original, id"
-    );
+    return $matrixByKey;
+}
+
+function armar_resultado_auditoria(
+    array $celdas,
+    array $cargos,
+    array $afirmaciones,
+    bool $simularCoberturaCompleta = false
+): array {
+    $matrixByKey = auditor_indexar_celdas($celdas);
+    $cellKeys = [];
+    foreach (AUDITOR_FAMILIAS as $family) {
+        foreach (AUDITOR_NIVELES as $level) {
+            $cellKeys[$family . '|' . $level] = true;
+        }
+    }
+
     $cargosByCell = array_fill_keys(array_keys($cellKeys), []);
-    foreach ($cargoStatement->fetchAll() as $cargo) {
+    foreach ($cargos as $cargo) {
         $key = $cargo['familia'] . '|' . $cargo['nivel'];
         if (isset($cargosByCell[$key])) {
             $cargo['id'] = (int) $cargo['id'];
@@ -128,28 +129,8 @@ function auditar(PDO $pdo, bool $simularCoberturaCompleta = false): array
         }
     }
 
-    $assertionStatement = $pdo->query(
-        "SELECT a.id, a.estado_evidencia, a.vigencia, a.entidad_id AS cargo_id
-         FROM afirmacion a
-         INNER JOIN cargo c
-           ON a.tipo_entidad = 'cargo'
-          AND a.entidad_id = c.id
-         WHERE a.es_historico = 0
-           AND c.familia IN ('compras_bienes', 'materiales_almacenes', 'usuario_tecnico')
-           AND c.nivel IN ('gerencia', 'jefatura', 'profesional')
-         UNION ALL
-         SELECT a.id, a.estado_evidencia, a.vigencia, v.cargo_id
-         FROM afirmacion a
-         INNER JOIN vinculo v
-           ON a.tipo_entidad = 'vinculo'
-          AND a.entidad_id = v.id
-         INNER JOIN cargo c ON c.id = v.cargo_id
-         WHERE a.es_historico = 0
-           AND c.familia IN ('compras_bienes', 'materiales_almacenes', 'usuario_tecnico')
-           AND c.nivel IN ('gerencia', 'jefatura', 'profesional')"
-    );
     $assertionsByCargo = [];
-    foreach ($assertionStatement->fetchAll() as $assertion) {
+    foreach ($afirmaciones as $assertion) {
         $cargoId = (int) $assertion['cargo_id'];
         $assertionsByCargo[$cargoId][] = [
             'estado_evidencia' => $assertion['estado_evidencia'],
@@ -157,12 +138,13 @@ function auditar(PDO $pdo, bool $simularCoberturaCompleta = false): array
         ];
     }
 
-    $cells = [];
+    $resultCells = [];
     $voids = [];
     foreach (AUDITOR_FAMILIAS as $family) {
         foreach (AUDITOR_NIVELES as $level) {
             $key = $family . '|' . $level;
             $cell = $matrixByKey[$key];
+            $cell['aplica'] = (int) $cell['aplica'];
             $cellCargos = $cargosByCell[$key];
             $cellAssertions = [];
             foreach ($cellCargos as $cargo) {
@@ -171,14 +153,14 @@ function auditar(PDO $pdo, bool $simularCoberturaCompleta = false): array
                 }
             }
 
-            $state = $simularCoberturaCompleta && (int) $cell['aplica'] === 1
+            $state = $simularCoberturaCompleta && $cell['aplica'] === 1
                 ? 'con_evidencia_cliente'
                 : estado_celda($cell, $cellAssertions);
             $reason = motivo_estado_celda($state);
-            $resultCell = [
+            $resultCells[] = [
                 'familia' => $family,
                 'nivel' => $level,
-                'aplica' => (int) $cell['aplica'],
+                'aplica' => $cell['aplica'],
                 'estado' => $state,
                 'motivo' => $reason,
                 'total_cargos' => count($cellCargos),
@@ -187,7 +169,6 @@ function auditar(PDO $pdo, bool $simularCoberturaCompleta = false): array
                 'consulta_en' => $cell['consulta_en'],
                 'cargos' => $cellCargos,
             ];
-            $cells[] = $resultCell;
 
             if (in_array($state, ['sin_evidencia', 'solo_sugerida', 'evidencia_parcial'], true)) {
                 $task = 'Investigar cargos de ' . $family . ' (' . $level . ') y obtener evidencia actual verificable.';
@@ -216,9 +197,55 @@ function auditar(PDO $pdo, bool $simularCoberturaCompleta = false): array
     }
 
     return [
-        'celdas' => $cells,
+        'celdas' => $resultCells,
         'vacios' => $voids,
         'mensaje_cierre' => $voids === [] ? AUDITOR_MENSAJE_CIERRE : null,
         'simulacion' => $simularCoberturaCompleta,
     ];
+}
+
+function auditar(PDO $pdo, bool $simularCoberturaCompleta = false): array
+{
+    $matrixStatement = $pdo->query(
+        'SELECT id, expediente_id, familia, nivel, aplica, consulta_es, consulta_en
+         FROM celda_matriz
+         WHERE expediente_id = (SELECT id FROM expediente ORDER BY id ASC LIMIT 1)'
+    );
+    $matrixRows = $matrixStatement->fetchAll();
+    auditor_indexar_celdas($matrixRows);
+
+    $cargoStatement = $pdo->query(
+        "SELECT id, codigo, titulo_original, familia, nivel, es_simulado
+         FROM cargo
+         WHERE familia IN ('compras_bienes', 'materiales_almacenes', 'usuario_tecnico')
+           AND nivel IN ('gerencia', 'jefatura', 'profesional')
+         ORDER BY familia, nivel, titulo_original, id"
+    );
+    $assertionStatement = $pdo->query(
+        "SELECT a.id, a.estado_evidencia, a.vigencia, a.entidad_id AS cargo_id
+         FROM afirmacion a
+         INNER JOIN cargo c
+           ON a.tipo_entidad = 'cargo'
+          AND a.entidad_id = c.id
+         WHERE a.es_historico = 0
+           AND c.familia IN ('compras_bienes', 'materiales_almacenes', 'usuario_tecnico')
+           AND c.nivel IN ('gerencia', 'jefatura', 'profesional')
+         UNION ALL
+         SELECT a.id, a.estado_evidencia, a.vigencia, v.cargo_id
+         FROM afirmacion a
+         INNER JOIN vinculo v
+           ON a.tipo_entidad = 'vinculo'
+          AND a.entidad_id = v.id
+         INNER JOIN cargo c ON c.id = v.cargo_id
+         WHERE a.es_historico = 0
+           AND c.familia IN ('compras_bienes', 'materiales_almacenes', 'usuario_tecnico')
+           AND c.nivel IN ('gerencia', 'jefatura', 'profesional')"
+    );
+
+    return armar_resultado_auditoria(
+        $matrixRows,
+        $cargoStatement->fetchAll(),
+        $assertionStatement->fetchAll(),
+        $simularCoberturaCompleta
+    );
 }

@@ -192,6 +192,22 @@ function vr6_instruccion_incrustada(array $assertion, array $instructions): ?str
     return null;
 }
 
+function vr7_es_duplicado(array $existentes, string $value, string $literal): bool
+{
+    foreach ($existentes as $existente) {
+        if (
+            (array_key_exists('valor', $existente)
+                && $existente['valor'] !== null
+                && (string) $existente['valor'] === $value)
+            || ($existente['texto_literal'] ?? null) === $literal
+        ) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 function vr7_idempotencia(
     PDO $pdo,
     string $entityType,
@@ -202,33 +218,25 @@ function vr7_idempotencia(
     int $sourceId
 ): bool {
     $statement = $pdo->prepare(
-        'SELECT id
+        'SELECT valor, texto_literal
          FROM afirmacion
          WHERE tipo_entidad = :tipo_entidad
            AND entidad_id = :entidad_id
            AND atributo = :atributo
            AND fuente_id = :fuente_id
-           AND (
-               BINARY valor = BINARY :valor
-               OR BINARY texto_literal <=> BINARY :texto_literal
-           )
-           AND es_historico = 0
-         LIMIT 1'
+           AND es_historico = 0'
     );
     $statement->execute([
         'tipo_entidad' => $entityType,
         'entidad_id' => $entityId,
         'atributo' => $attribute,
-        'valor' => $value,
-        'texto_literal' => $literal,
         'fuente_id' => $sourceId,
     ]);
 
-    return $statement->fetchColumn() !== false;
+    return vr7_es_duplicado($statement->fetchAll(), $value, $literal);
 }
 
-function vr8_registrar_descarte(
-    PDO $pdo,
+function vr8_preparar_descarte(
     int $sourceId,
     string $rule,
     ?array $assertion,
@@ -239,6 +247,35 @@ function vr8_registrar_descarte(
     }
 
     $fields = $assertion ?? [];
+    return [
+        'fila' => [
+            'fuente_id' => $sourceId,
+            'regla' => $rule,
+            'sujeto_tipo' => $fields['sujeto_tipo'] ?? null,
+            'sujeto' => $fields['sujeto'] ?? null,
+            'atributo' => $fields['atributo'] ?? null,
+            'valor' => $fields['valor'] ?? null,
+            'texto_literal' => $fields['texto_literal'] ?? null,
+            'motivo' => $reason,
+        ],
+        'resultado' => [
+            'sujeto' => $fields['sujeto'] ?? '—',
+            'atributo' => $fields['atributo'] ?? '—',
+            'valor' => $fields['valor'] ?? '—',
+            'regla' => $rule,
+            'motivo' => $reason,
+        ],
+    ];
+}
+
+function vr8_registrar_descarte(
+    PDO $pdo,
+    int $sourceId,
+    string $rule,
+    ?array $assertion,
+    string $reason
+): array {
+    $prepared = vr8_preparar_descarte($sourceId, $rule, $assertion, $reason);
     $statement = $pdo->prepare(
         'INSERT INTO descarte (
             fuente_id, regla, sujeto_tipo, sujeto, atributo, valor, texto_literal, motivo
@@ -246,24 +283,9 @@ function vr8_registrar_descarte(
             :fuente_id, :regla, :sujeto_tipo, :sujeto, :atributo, :valor, :texto_literal, :motivo
          )'
     );
-    $statement->execute([
-        'fuente_id' => $sourceId,
-        'regla' => $rule,
-        'sujeto_tipo' => $fields['sujeto_tipo'] ?? null,
-        'sujeto' => $fields['sujeto'] ?? null,
-        'atributo' => $fields['atributo'] ?? null,
-        'valor' => $fields['valor'] ?? null,
-        'texto_literal' => $fields['texto_literal'] ?? null,
-        'motivo' => $reason,
-    ]);
+    $statement->execute($prepared['fila']);
 
-    return [
-        'sujeto' => $fields['sujeto'] ?? '—',
-        'atributo' => $fields['atributo'] ?? '—',
-        'valor' => $fields['valor'] ?? '—',
-        'regla' => $rule,
-        'motivo' => $reason,
-    ];
+    return $prepared['resultado'];
 }
 
 function verificador_normalizar_espacios(string $value): string
