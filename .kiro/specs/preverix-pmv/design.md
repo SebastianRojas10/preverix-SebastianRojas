@@ -960,3 +960,12 @@ FLUSH PRIVILEGES;
 ---
 
 *Documento de diseño para PREVERIX PMV - Versión 1.0*
+
+## Enmiendas Día 5
+
+- **Tabla `accion`:** se agregan `cargo_o_canal`, `pertinencia`, `confianza`, `afirmaciones_citadas`, `es_verificacion` y `simulado`. La pertinencia y la confianza se almacenan por separado. Cada acción se asocia a un `hito`.
+- **Tabla `informe`:** almacena `resumen` (máximo 1000 caracteres), `total_vacios`, `origen` y `creado_en`.
+- **Código de afirmación:** `afirmacion.codigo` es único y puede ser nulo al insertar; luego se completa con el código `AF-<id>` para citar la afirmación.
+- **Plan R01:** cada paso del JSON incluye `hito`, cuyo valor corresponde a uno de los seis hitos: `registro`, `categoria`, `interlocutor`, `presentacion`, `evaluacion` o `solicitud_cotizacion`.
+- **Herramientas MCP:** `ver_vacios` consulta los vacíos de la matriz y `ver_expediente` consulta el resumen del expediente y sus acciones. Ambas son de solo lectura y usan consultas `SELECT` con el usuario `preverix_lector`.
+- **API protegida:** `api/auditoria.php` expone el resultado del auditor y `api/informe.php` recibe y guarda informes. Ambos endpoints requieren la cabecera `X-Preverix-Token`.
