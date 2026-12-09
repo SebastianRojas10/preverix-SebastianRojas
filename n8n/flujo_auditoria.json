@@ -1,0 +1,217 @@
+{
+  "name": "Auditoría PREVERIX",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        240
+      ],
+      "id": "e16217a6-7794-4507-b225-bb9fe6fd18b3",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "http://localhost/preverix-SebastianRojas/app/api/auditoria.php",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -48,
+        240
+      ],
+      "id": "e6519b0c-f570-4d56-b2fc-9ac476fd7d4f",
+      "name": "Auditoria",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "e4s5jX46kowvoxYu",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "755fef10-31b0-4318-9988-6d8846898f66",
+              "leftValue": "={{ $json.vacios.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        112,
+        240
+      ],
+      "id": "d66d2095-0afc-463e-bf1c-1def99d7b420",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4c9675ca-323c-4a8a-851a-f3d166cae953",
+              "name": "mensaje",
+              "value": "={{ $json.mensaje_cierre }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        416
+      ],
+      "id": "0bfa0a9a-6693-4ce8-9a5e-e7ca170bf8b0",
+      "name": "Sin vacíos"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3.5-flash-lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Redacta en español un resumen de exactamente cinco líneas de los vacíos detectados por el auditor PREVERIX. Usa solo los datos de este JSON; no inventes cargos, personas, fechas ni datos de contacto, y no des órdenes. Máximo 900 caracteres.\nJSON: {{ JSON.stringify($json.vacios) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        256,
+        48
+      ],
+      "id": "c5126807-2dac-45b8-9fec-34f89ae06964",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Xw2ukgO8hdOAMe5M",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost/preverix-SebastianRojas/app/api/informe.php",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"resumen\": {{ JSON.stringify(String($json.content.parts[0].text).slice(0, 1000)) }},\n  \"total_vacios\": {{ $('Auditoria').item.json.vacios.length }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        496,
+        256
+      ],
+      "id": "ce63e22c-4bcd-4201-9bc8-62537de7f7e6",
+      "name": "Guardar Informe",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "e4s5jX46kowvoxYu",
+          "name": "Header Auth account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Auditoria": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sin vacíos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Guardar Informe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Auditoria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5b091a3c-376a-4ab3-ba86-054a6d5a9e10",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b18b0df4cc2087b79e1fe26be7086732449a396d1b4f8208dca364fc92e6ddae"
+  },
+  "id": "PrxIDZAbPZravwJU",
+  "tags": []
+}

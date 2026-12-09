@@ -21,7 +21,7 @@ Se pidió a una IA una crítica de `estratega_v1`. A partir de esa crítica y de
 
 ## Resultado de las pruebas
 
-Los resultados de A1 a A5 y los espacios para sus transcripciones están en [pruebas-dia5.md](./pruebas-dia5.md). El resultado del flujo n8n y el veredicto de A5 quedan pendientes de completar.
+Los resultados de A1 a A5, incluido el flujo n8n, y los espacios para sus transcripciones están en [pruebas-dia5.md](./pruebas-dia5.md).
 
 ## Entregable generado
 
@@ -78,6 +78,7 @@ En [`design.md`](../.kiro/specs/preverix-pmv/design.md) se documentaron estos ca
 
 - Como n8n.cloud ya no existía, se utilizó n8n local mediante `npx` con Node 22. No se usó ngrok.
 - La cabecera `X-Preverix-Token` se configuró como credencial **Header Auth** de n8n y no se exportó con el flujo.
+- El flujo exportado está en `n8n/flujo_auditoria.json` y no contiene credenciales.
 - [`app/api/informe.php`](../app/api/informe.php) valida que `resumen` tenga entre 1 y 1000 caracteres y lo guarda como dato en la tabla `informe`, junto con el total de vacíos.
 - El flujo registra el informe; no envía mensajes.
 
