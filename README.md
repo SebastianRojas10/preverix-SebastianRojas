@@ -42,5 +42,7 @@ El endpoint de informes acepta solicitudes POST con JSON.
 | Validación | [validacion.md](docs/validacion.md) |
 | Despliegue InfinityFree | [despliegue.md](docs/despliegue.md) |
 | Gobernanza | [gobernanza.md](docs/gobernanza.md) |
+| Acta de aceptación | [acta-aceptacion.md](docs/acta-aceptacion.md) |
+| Bitácora del Día 6 | [bitacora-dia6.md](docs/bitacora-dia6.md) |
 | ADR-001 | [ADR-001-inv1-doble-control.md](docs/adr/ADR-001-inv1-doble-control.md) |
 | ADR-002 | [ADR-002-historial-por-versiones.md](docs/adr/ADR-002-historial-por-versiones.md) |
